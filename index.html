@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>VHS-CAM</title>
+<meta name="description" content="A found-footage VHS camcorder for your phone. Runs entirely on-device.">
+<meta name="theme-color" content="#060606">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="VHS-CAM">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Permanent+Marker&family=VT323&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<video id="cam" playsinline muted autoplay></video>
+
+<main id="stage">
+  <canvas id="view" aria-label="Camera viewfinder"></canvas>
+</main>
+
+<div id="hud" hidden>
+  <header class="hud-top">
+    <button class="chip" id="btn-censor" type="button" aria-pressed="false">
+      <span class="chip-box" aria-hidden="true"></span><span class="chip-text">FACE CENSOR</span>
+    </button>
+    <button class="chip" id="btn-audio" type="button" aria-pressed="true">
+      <span class="chip-box" aria-hidden="true"></span><span class="chip-text">TAPE AUDIO</span>
+    </button>
+    <button class="icon-btn" id="btn-settings" type="button" aria-label="Settings">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M3 6h11v2H3zm15 0h3v2h-3zm-2-2h2v6h-2zM3 16h3v2H3zm7 0h11v2H10zm-2-2h2v6H8z"/></svg>
+    </button>
+  </header>
+
+  <footer class="hud-bottom">
+    <button id="btn-album" class="album-btn" type="button" aria-label="Open tape album">
+      <img id="album-thumb" alt="" hidden>
+      <svg id="album-icon" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M2 6h20v12H2zm2 2v8h16V8zm3 1.5a2.5 2.5 0 110 5 2.5 2.5 0 010-5zm10 0a2.5 2.5 0 110 5 2.5 2.5 0 010-5zM9.5 11h5v2h-5z"/></svg>
+      <span id="album-count" class="badge" hidden></span>
+    </button>
+    <button id="btn-rec" class="rec-btn" type="button" aria-label="Start recording"><span class="rec-core"></span></button>
+    <button id="btn-flip" class="icon-btn big" type="button" aria-label="Switch camera">
+      <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg>
+    </button>
+  </footer>
+</div>
+
+<section id="splash" aria-labelledby="splash-title">
+  <div class="splash-inner">
+    <div class="cassette" aria-hidden="true">
+      <div class="cassette-label"><span>EVIDENCE</span><span class="cassette-no">No. 0417</span></div>
+      <div class="reels"><i></i><i></i></div>
+    </div>
+    <h1 id="splash-title" class="brand">VHS-CAM</h1>
+    <p class="sub">T-120 &middot; SP &middot; HI-FI STEREO</p>
+    <button id="btn-start" class="play-btn" type="button">&#9654; PLAY</button>
+    <p class="fine">Needs your camera and microphone. Video, audio and face tracking are processed on this phone and never uploaded.</p>
+    <p id="start-error" class="err" role="alert" hidden></p>
+  </div>
+</section>
+
+<section id="album" class="sheet" hidden aria-labelledby="album-title">
+  <header class="sheet-head">
+    <h2 id="album-title">TAPES</h2>
+    <span id="storage-info" class="sheet-note"></span>
+    <button class="text-btn" type="button" data-close="album">CLOSE</button>
+  </header>
+  <div class="sheet-body">
+    <div id="tape-grid" class="tape-grid"></div>
+    <p id="album-empty" class="empty" hidden>No tapes yet. Press the red button to record your first one.</p>
+  </div>
+</section>
+
+<section id="player" class="modal" hidden aria-labelledby="player-title">
+  <div class="player-card">
+    <header class="player-head">
+      <h2 id="player-title">TAPE</h2>
+      <button class="text-btn" type="button" data-close="player">CLOSE</button>
+    </header>
+    <video id="player-video" playsinline controls preload="metadata"></video>
+    <p id="player-meta" class="player-meta"></p>
+    <div class="player-actions">
+      <button id="btn-save" class="action" type="button">SAVE / SHARE</button>
+      <button id="btn-delete" class="action danger" type="button">DELETE</button>
+    </div>
+    <div id="confirm-delete" class="confirm" hidden>
+      <p id="confirm-text">Erase this tape? It can't be recovered.</p>
+      <div class="confirm-actions">
+        <button id="btn-delete-yes" class="action danger" type="button">ERASE</button>
+        <button id="btn-delete-no" class="action" type="button">KEEP</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="settings" class="sheet" hidden aria-labelledby="settings-title">
+  <header class="sheet-head">
+    <h2 id="settings-title">SETUP</h2>
+    <button class="text-btn" type="button" data-close="settings">DONE</button>
+  </header>
+  <form class="sheet-body settings-form" id="settings-form" autocomplete="off">
+
+    <fieldset>
+      <legend>Tape clock</legend>
+      <p class="readout" id="clock-readout" aria-live="off"></p>
+      <div class="seg" role="radiogroup" aria-label="Clock source">
+        <label><input type="radio" name="clockMode" id="clock-real" value="real"><span>Real time</span></label>
+        <label><input type="radio" name="clockMode" id="clock-custom-mode" value="custom"><span>Custom</span></label>
+      </div>
+      <div class="presets">
+        <button type="button" class="preset" data-preset="1994-10-31T23:47:00">Halloween '94</button>
+        <button type="button" class="preset" data-preset="1999-12-31T23:58:30">Y2K eve</button>
+        <button type="button" class="preset" data-preset="1987-06-14T03:12:00">June '87, 3 AM</button>
+        <button type="button" class="preset" data-preset="tonight-3am">3:00 AM tonight</button>
+      </div>
+      <div id="custom-clock" class="stack">
+        <label class="field" for="clock-custom">Set the camcorder's clock
+          <input type="datetime-local" id="clock-custom" step="1">
+        </label>
+        <p class="hint">Once set, it keeps ticking forward from that moment, like a camcorder whose clock was set wrong years ago.</p>
+      </div>
+      <div class="row2">
+        <label class="field" for="date-format">Date style
+          <select id="date-format"></select>
+        </label>
+        <label class="field" for="time-format">Time style
+          <select id="time-format"></select>
+        </label>
+      </div>
+      <label class="check"><input type="checkbox" id="show-seconds"><span>Show seconds</span></label>
+      <label class="check"><input type="checkbox" id="show-time"><span>Show time</span></label>
+      <label class="check"><input type="checkbox" id="show-date"><span>Show date</span></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Overlay text</legend>
+      <label class="field" for="cam-label">Camera label (top right)
+        <input type="text" id="cam-label" maxlength="16" placeholder="CAM 03">
+      </label>
+      <label class="field" for="case-text">Case text (bottom left)
+        <input type="text" id="case-text" maxlength="48" placeholder="CASE 0417-B // SITE K">
+      </label>
+      <p class="hint">Use <code>//</code> to split it onto two lines. Leave empty to hide.</p>
+      <label class="check"><input type="checkbox" id="show-rec"><span>Show REC / STBY</span></label>
+      <label class="check"><input type="checkbox" id="show-counter"><span>Show tape counter</span></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Tape</legend>
+      <label class="field" for="wear">Tape wear <output id="wear-out" for="wear"></output>
+        <input type="range" id="wear" min="0" max="100" step="1">
+      </label>
+      <p class="hint">Controls tracking errors, noise, color bleed, tape hiss and wobble.</p>
+      <label class="field" for="quality">Recording size
+        <select id="quality">
+          <option value="480">480p (authentic, smaller files)</option>
+          <option value="720">720p (sharper)</option>
+        </select>
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>About</legend>
+      <p class="hint">Face censor uses an on-device face detector. It can miss faces that are side-on, far away or in the dark, so don't rely on it to truly hide someone's identity.</p>
+      <p class="hint">Tapes are stored in this browser only. Add the app to your home screen so the album isn't cleared, and use SAVE / SHARE to keep a copy in your camera roll.</p>
+    </fieldset>
+  </form>
+</section>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
